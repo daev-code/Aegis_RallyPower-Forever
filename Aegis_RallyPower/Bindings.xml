@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="TOGGLE" category="ADDONS"  header="PALLYPOWER_HEADER">PallyPower_BarToggle();</Binding>
+        <Binding name="REPORT" category="ADDONS">PallyPower_Report();</Binding>
+        <Binding name="AUTOKEY1" category="ADDONS">PallyPower_AutoBless("Hotkey1");</Binding>
+        <Binding name="AUTOKEY2" category="ADDONS">PallyPower_AutoBless("Hotkey2");</Binding>
+        <Binding name="SEALKEY" category="ADDONS">PallyPower_CastSeal();</Binding>
+        <Binding name="CLICK AegisRP_SmartBuffBtn:LeftButton" category="ADDONS" />
+</Bindings>
