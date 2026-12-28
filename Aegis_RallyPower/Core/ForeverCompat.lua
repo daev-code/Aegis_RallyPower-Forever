@@ -361,12 +361,7 @@ function AegisRP_SafeCastSpellByName(spell, unit)
             elseif unit == "player" then
                 capturedLines[#capturedLines + 1] = "/cast [@player] " .. spell
             else
-                local uname = UnitName(unit)
-                if uname and not IsSecret(uname) then
-                    capturedLines[#capturedLines + 1] = "/cast [@" .. uname .. ",help,nodead] " .. spell
-                else
-                    capturedLines[#capturedLines + 1] = "/cast [@" .. unit .. ",help,nodead] " .. spell
-                end
+                capturedLines[#capturedLines + 1] = "/cast [@" .. unit .. ",help,nodead] " .. spell
             end
         else
             capturedLines[#capturedLines + 1] = "/cast " .. spell
@@ -474,4 +469,56 @@ end
 
 function AegisRP_GetGlobal(k)
     return _G[k]
+end
+
+-- Combat-safe spell range helper for OctoWoW Forever (12.x engine).
+-- Out of combat: uses C_Spell.IsSpellInRange (or legacy IsSpellInRange) for exact
+-- spell yardage (e.g. 30yd blessings / buffs).
+-- In combat: never calls C_Spell.IsSpellInRange (which triggers ADDON_ACTION_BLOCKED
+-- on Forever 12.x); falls back to secret-guarded UnitInRange and UnitIsVisible.
+function AegisRP_IsSpellInRange(spell, unit)
+    if not unit or not UnitExists(unit) then return false end
+    if UnitIsUnit(unit, "player") then return true end
+    if not UnitIsVisible(unit) then return false end
+
+    if InCombatLockdown and InCombatLockdown() then
+        if UnitInRange then
+            local ok, inRange, checked = pcall(UnitInRange, unit)
+            if ok and not IsSecret(inRange) and not IsSecret(checked) then
+                if checked == false then return true end
+                return inRange and true or false
+            end
+        end
+        return true
+    end
+
+    if spell and spell ~= "" then
+        if C_Spell and C_Spell.IsSpellInRange then
+            local ok, r = pcall(C_Spell.IsSpellInRange, spell, unit)
+            if ok and not IsSecret(r) then
+                if r == true or r == 1 then return true end
+                if r == false or r == 0 then return false end
+            end
+        elseif IsSpellInRange then
+            local ok, r = pcall(IsSpellInRange, spell, unit)
+            if ok and not IsSecret(r) then
+                if r == 1 or r == true then return true end
+                if r == 0 or r == false then return false end
+            end
+        end
+    end
+    return true
+end
+
+-- Three-state range helper for popout indicators:
+-- "nothere" = not visible, "far" = visible but outside spell range, "inrange" = castable.
+function AegisRP_GetRangeState(spell, unit)
+    if not unit or not UnitExists(unit) or not UnitIsVisible(unit) then
+        return "nothere"
+    end
+    if UnitIsUnit(unit, "player") then return "inrange" end
+    if not AegisRP_IsSpellInRange(spell, unit) then
+        return "far"
+    end
+    return "inrange"
 end

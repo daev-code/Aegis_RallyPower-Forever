@@ -261,6 +261,12 @@ local function PopRowOnClick(self, arg1)
     end
     if not spellIdx then return end
 
+    local spName = AegisRP_GetSpellName and AegisRP_GetSpellName(spellIdx, BOOKTYPE_SPELL)
+    if spName and not AegisRP_IsSpellInRange(spName, unit) then
+        PallyPower_ShowFeedback(pname .. " is out of range.", 1, 0.85, 0)
+        return
+    end
+
     local cdStart = AegisRP_GetSpellCooldown(spellIdx, BOOKTYPE_SPELL)
     if cdStart and cdStart >= 1 then return end
 
@@ -406,15 +412,27 @@ RefreshPopout = function()
         r.name:SetText(d.name)
         r.time:SetText(d.timer)
 
+        local rangeColorR, rangeColorG, rangeColorB = 0, 1, 0
+        if (d.state == "have" or d.state == "need") and curBtn and curBtn.buffID then
+            local me = UnitName("player")
+            local entry = AllPallys and AllPallys[me] and AllPallys[me][curBtn.buffID]
+            local spIdx = entry and (entry["idsmall"] or entry["id"])
+            local spName = spIdx and AegisRP_GetSpellName and AegisRP_GetSpellName(spIdx, BOOKTYPE_SPELL)
+            local u = FindUnitByName(d.name)
+            if spName and u and AegisRP_GetRangeState(spName, u) == "far" then
+                rangeColorR, rangeColorG, rangeColorB = 1, 0.85, 0
+            end
+        end
+
         if d.state == "have" then
             ApplyBackdropColor(r, C_GOOD)
             r.buffIcon:SetAlpha(1)
-            r.rng:SetTextColor(0, 1, 0); r.rng:SetAlpha(1)
+            r.rng:SetTextColor(rangeColorR, rangeColorG, rangeColorB); r.rng:SetAlpha(1)
             r.dead:SetAlpha(0)
         elseif d.state == "need" then
             ApplyBackdropColor(r, C_NEEDALL)
             r.buffIcon:SetAlpha(0.4)
-            r.rng:SetTextColor(0, 1, 0); r.rng:SetAlpha(1)
+            r.rng:SetTextColor(rangeColorR, rangeColorG, rangeColorB); r.rng:SetAlpha(1)
             r.dead:SetAlpha(0)
         elseif d.state == "dead" then
             ApplyBackdropColor(r, C_NEEDALL)

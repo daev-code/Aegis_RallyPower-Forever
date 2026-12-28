@@ -92,6 +92,9 @@ local function ScanInterval() return AegisRP_Settings.scanFreq or SCAN_INTERVAL 
 local function InLoS(u)
     return (not PallyPower_CheckTargetLoS) or PallyPower_CheckTargetLoS(u)
 end
+local function BuffSpellName(b)
+    return b and (b.name or b.group) or nil
+end
 local lastCast = 0               -- throttle guard: GetTime() of the last cast
 local THROTTLE = 1.5             -- seconds a click is ignored after casting (= GCD)
 local FOUR_MIN = 240             -- right-click won't overwrite a buff with this much left
@@ -483,8 +486,9 @@ local cursor = {}
 --                   the next member anyway so you can RENEW at any time. A
 --                   friendly group-member target is always (re)buffed on renew.
 local function FindUnitToBuff(b, renew)
+    local spellName = BuffSpellName(b)
     if UnitExists("target") and UnitIsFriend("player", "target")
-       and UnitIsBuffable("target") and UnitIsVisible("target")
+       and UnitIsBuffable("target") and AegisRP_IsSpellInRange(spellName, "target")
        and UnitIsGroupMember("target") then
         if renew or not UnitHasBuff("target", b) then
             return "target"
@@ -503,9 +507,9 @@ local function FindUnitToBuff(b, renew)
         local idx = start + step
         while idx > count do idx = idx - count end
         local u = findRoster[idx]
-        -- UnitIsVisible filters out members too far away to cast on, so a click
-        -- never wastes itself on someone across the zone.
-        if UnitIsBuffable(u) and UnitIsVisible(u) and InLoS(u) then
+        -- Combat-safe spell range check filters out members beyond cast range
+        -- out of combat, and falls back safely in combat without taint.
+        if UnitIsBuffable(u) and AegisRP_IsSpellInRange(spellName, u) and InLoS(u) then
             local isPet = (string.find(u, "pet") ~= nil)
             if (not isPet or (b.pet and IsHunterPet(u))) then
                 if not UnitHasBuff(u, b) then
@@ -691,9 +695,9 @@ end
 -- Lowest-health-percent living group member in range (your friendly group-
 -- member target wins if you have one). Used by "lowhp" utility buttons.
 local utilScratch = {}
-local function LowestHealthUnit()
+local function LowestHealthUnit(spell)
     if UnitExists("target") and UnitIsFriend("player", "target")
-       and UnitIsBuffable("target") and UnitIsVisible("target")
+       and UnitIsBuffable("target") and AegisRP_IsSpellInRange(spell, "target")
        and UnitIsGroupMember("target") then
         return "target"
     end
@@ -701,7 +705,7 @@ local function LowestHealthUnit()
     local best, bestPct = nil, 2
     for r = 1, count do
         local u = utilScratch[r]
-        if UnitIsBuffable(u) and UnitIsVisible(u) and InLoS(u) then
+        if UnitIsBuffable(u) and AegisRP_IsSpellInRange(spell, u) and InLoS(u) then
             local mh = UnitHealthMax(u)
             if mh and mh > 0 then
                 local pct = UnitHealth(u) / mh
@@ -823,7 +827,7 @@ local function UtilityOnClick(self)
     if target and not (UnitExists(target) and UnitIsBuffable(target)) then target = nil end
     if not target then
         if u.mode == "lowhp" then
-            target = LowestHealthUnit()
+            target = LowestHealthUnit(u.name)
         else  -- "target": friendly target, else self
             if UnitExists("target") and UnitIsFriend("player", "target")
                and UnitIsBuffable("target") then
@@ -948,13 +952,14 @@ local function FindClassNeedy(ct, b, renew)
     if not units then return nil end
     local cnt = AegisRP_GetN(units)
     if cnt == 0 then return nil end
+    local spellName = BuffSpellName(b)
     local start = classCursor[ct] or 0
     local firstValid, firstIdx
     for step = 1, cnt do
         local idx = start + step
         while idx > cnt do idx = idx - cnt end
         local u = units[idx]
-        if UnitIsBuffable(u) and UnitIsVisible(u) and InLoS(u) then
+        if UnitIsBuffable(u) and AegisRP_IsSpellInRange(spellName, u) and InLoS(u) then
             if not UnitHasBuff(u, b) then
                 classCursor[ct] = idx
                 return u
@@ -972,10 +977,11 @@ end
 local function FindClassSmartTarget(ct, b)
     local units = classUnits[ct]
     if not units then return nil end
+    local spellName = BuffSpellName(b)
     local lowU, lowRem
     for i = 1, AegisRP_GetN(units) do
         local u = units[i]
-        if UnitIsBuffable(u) and UnitIsVisible(u) and InLoS(u) then
+        if UnitIsBuffable(u) and AegisRP_IsSpellInRange(spellName, u) and InLoS(u) then
             if not UnitHasBuff(u, b) then
                 return u
             else
@@ -1188,7 +1194,8 @@ function RefreshPopout()
             local iconTex = b.icons and ("Interface\\Icons\\" .. (b.icons[1] or "INV_Misc_QuestionMark"))
             if iconTex then pr.icon:SetTexture(iconTex) end
             local timerText = ""
-            if not UnitIsVisible(unit) then
+            local rstate = AegisRP_GetRangeState(BuffSpellName(b), unit)
+            if rstate == "nothere" then
                 pr:SetBackdropColor(C_SPECIAL.r, C_SPECIAL.g, C_SPECIAL.b, C_SPECIAL.t)
                 pr.icon:SetAlpha(0.4)
                 pr.rng:SetTextColor(1, 0, 0); pr.rng:SetAlpha(1)
@@ -1196,12 +1203,14 @@ function RefreshPopout()
             elseif UnitIsDeadOrGhost(unit) then
                 pr:SetBackdropColor(C_NEEDALL.r, C_NEEDALL.g, C_NEEDALL.b, C_NEEDALL.t)
                 pr.icon:SetAlpha(0.4)
-                pr.rng:SetTextColor(0, 1, 0); pr.rng:SetAlpha(1)
+                if rstate == "far" then pr.rng:SetTextColor(1, 0.85, 0) else pr.rng:SetTextColor(0, 1, 0) end
+                pr.rng:SetAlpha(1)
                 pr.dead:SetTextColor(1, 0, 0); pr.dead:SetAlpha(1)
             elseif UnitHasBuff(unit, b) then
                 pr:SetBackdropColor(C_GOOD.r, C_GOOD.g, C_GOOD.b, C_GOOD.t)
                 pr.icon:SetAlpha(1)
-                pr.rng:SetTextColor(0, 1, 0); pr.rng:SetAlpha(1)
+                if rstate == "far" then pr.rng:SetTextColor(1, 0.85, 0) else pr.rng:SetTextColor(0, 1, 0) end
+                pr.rng:SetAlpha(1)
                 pr.dead:SetAlpha(0)
                 local dl
                 if UnitIsUnit(unit, "player") then
@@ -1218,7 +1227,8 @@ function RefreshPopout()
             else
                 pr:SetBackdropColor(C_NEEDALL.r, C_NEEDALL.g, C_NEEDALL.b, C_NEEDALL.t)
                 pr.icon:SetAlpha(0.4)
-                pr.rng:SetTextColor(0, 1, 0); pr.rng:SetAlpha(1)
+                if rstate == "far" then pr.rng:SetTextColor(1, 0.85, 0) else pr.rng:SetTextColor(0, 1, 0) end
+                pr.rng:SetAlpha(1)
                 pr.dead:SetAlpha(0)
             end
             pr.timer:SetText(timerText)
@@ -1470,17 +1480,13 @@ local function ClassButtonDef(ct)
             local bd = bi and ACTIVE_BUFFS and ACTIVE_BUFFS[bi]
             if not bd then return end
             local units = classUnits[ct] or {}
-            local tgt = units[1]
+            local tgt = FindClassNeedy(ct, bd, true) or units[1]
             local spG = (bd.group and KNOWN[bd.group]) and bd.group or bd.name
             local spS = (bd.name and KNOWN[bd.name]) and bd.name or bd.group
             local function buildMacro(sp, u)
                 if not sp then return "" end
                 if not u then return "/cast " .. sp end
                 if u == "player" then return "/cast [@player] " .. sp end
-                local un = UnitName(u)
-                if un and not (issecretvalue and issecretvalue(un)) then
-                    return "/cast [@" .. un .. ",help,nodead] " .. sp .. "; " .. sp
-                end
                 return "/cast [@" .. u .. ",help,nodead] " .. sp .. "; " .. sp
             end
             local need = (rowNeed[ct] and rowNeed[ct][bi]) or 0
@@ -1893,7 +1899,7 @@ local function AutoBuffButtonDef()
             local bd = missB or lowB or (ACTIVE_BUFFS and ACTIVE_BUFFS[1])
             if not ct or not bd then return end
             local units = classUnits[ct] or {}
-            local tgt = units[1]
+            local tgt = FindClassNeedy(ct, bd, true) or units[1]
             local spG = (bd.group and KNOWN[bd.group]) and bd.group or bd.name
             local spS = (bd.name and KNOWN[bd.name]) and bd.name or bd.group
             local function buildMacro(sp, u, shiftOnly)
@@ -1901,10 +1907,6 @@ local function AutoBuffButtonDef()
                 local mod = shiftOnly and "mod:shift," or ""
                 if not u then return shiftOnly and ("/cast [mod:shift] " .. sp) or ("/cast " .. sp) end
                 if u == "player" then return "/cast [" .. mod .. "@player] " .. sp end
-                local un = UnitName(u)
-                if un and not (issecretvalue and issecretvalue(un)) then
-                    return "/cast [" .. mod .. "@" .. un .. ",help,nodead] " .. sp
-                end
                 return "/cast [" .. mod .. "@" .. u .. ",help,nodead] " .. sp
             end
             local fullDur = (bd.group and KNOWN[bd.group]) and (bd.gdur or bd.dur or 600) or (bd.dur or 600)
