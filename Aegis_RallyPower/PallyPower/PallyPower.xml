@@ -970,7 +970,7 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 						PallyPowerBuffBar_MouseDown(button)
 					</OnMouseDown>
 					<OnMouseUp>
-						PallyPowerBuffBar_MouseUp()
+						PallyPowerBuffBar_MouseUp(self, button)
 					</OnMouseUp>
 				</Scripts>
 			</Button>

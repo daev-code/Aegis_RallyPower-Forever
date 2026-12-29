@@ -293,6 +293,8 @@ function PallyPower_OnLoad(self)
     AegisRP_SafeRegisterEvent(self, "UNIT_AURA")
     AegisRP_SafeRegisterEvent(self, "UNIT_PET")
     AegisRP_SafeRegisterEvent(self, "BAG_UPDATE")
+    AegisRP_SafeRegisterEvent(self, "PLAYER_REGEN_DISABLED")
+    AegisRP_SafeRegisterEvent(self, "PLAYER_REGEN_ENABLED")
     PallyPower_SetFrameBackdropColor(self)
     self:SetScale(1)
     SlashCmdList["PALLYPOWER"] = function(msg)
@@ -493,11 +495,29 @@ function PallyPower_OnEvent(self, event, arg1, arg2, arg3, arg4)
     end
 
     if event == "CHAT_MSG_ADDON" and arg1 == PP_PREFIX and (arg3 == "PARTY" or arg3 == "RAID") then
-        PallyPower_ParseMessage(arg4, arg2)
+        local sender = AegisRP_ShortSender(arg4)
+        if sender and not AegisRP_IsSecret(arg2) then PallyPower_ParseMessage(sender, arg2) end
     end
 
     if event == "CHAT_MSG_ADDON" and arg1 == TACTICA_PREFIX and (arg3 == "PARTY" or arg3 == "RAID") then
-        PallyPower_TacticaParseMessage(arg4, arg2)
+        local sender = AegisRP_ShortSender(arg4)
+        if sender and not AegisRP_IsSecret(arg2) then PallyPower_TacticaParseMessage(sender, arg2) end
+    end
+
+    if event == "PLAYER_REGEN_DISABLED" and PallyPowerBuffBar.isMoving then
+        -- the last moment a bar being dragged can still be let go
+        PallyPowerBuffBar:StopMovingOrSizing()
+        PallyPowerBuffBar.isMoving = false
+    end
+
+    if event == "PLAYER_REGEN_ENABLED" then
+        -- buffs are readable again
+        RebuildRoster()
+        PruneCurrentBuffs()
+        for i = 1, AegisRP_GetN(RosterUnits) do
+            ScanOneUnit(RosterUnits[i])
+        end
+        uiDirty = true
     end
 
     if event == "CHAT_MSG_COMBAT_FRIENDLY_DEATH" then
@@ -550,6 +570,7 @@ function PallyPower_OnEvent(self, event, arg1, arg2, arg3, arg4)
         if unit and IsRosterUnit(unit) then
             ScanOneUnit(unit)
         end
+        if arg1 == "player" then AegisRP_DropSalvation() end
     end
 
     if event == "UNIT_PET" then
@@ -1116,7 +1137,7 @@ function PallyPowerPlayerButton_OnClick(plbtn, mouseBtn)
                         PallyPower_Tanks[pname] = nil
                         if pfUI ~= nil and pfUI.uf ~= nil and pfUI.uf.raid ~= nil and pfUI.uf.raid.tankrole ~= nil then
                             pfUI.uf.raid.tankrole[pname] = nil
-                            pfUI.uf.raid:Show()
+                            AegisRP_ShowPfUIRaid()
                         end
                     end
                     PallyPower_SendMessage("HEALER "..pname)
@@ -1128,7 +1149,7 @@ function PallyPowerPlayerButton_OnClick(plbtn, mouseBtn)
                     PallyPower_Tanks[pname] = nil
                     if pfUI ~= nil and pfUI.uf ~= nil and pfUI.uf.raid ~= nil and pfUI.uf.raid.tankrole ~= nil then
                         pfUI.uf.raid.tankrole[pname] = nil
-                        pfUI.uf.raid:Show()
+                        AegisRP_ShowPfUIRaid()
                     end
                     PallyPower_SendMessage("CLTNK "..pname)
                     PallyPower_TacticaSendMessage("C::"..pname)
@@ -1147,7 +1168,7 @@ function PallyPowerPlayerButton_OnClick(plbtn, mouseBtn)
                     end
                     if pfUI ~= nil and pfUI.uf ~= nil and pfUI.uf.raid ~= nil and pfUI.uf.raid.tankrole ~= nil then
                         pfUI.uf.raid.tankrole[pname] = true
-                        pfUI.uf.raid:Show()
+                        AegisRP_ShowPfUIRaid()
                     end
                     PallyPower_SendMessage("TANK "..pname)
                     PallyPower_TacticaSendMessage("S:T:"..pname)                
@@ -1280,7 +1301,28 @@ function PallyPower_UpdateLayout()
     return addHeight, addAura
 end
 
+-- In combat the bar can't be laid out (it holds secure buttons), so only its times are updated.
+function PallyPower_UpdateTimersOnly()
+    for i = 1, 10 do
+        local name = "PallyPowerBuffBarBuff" .. i
+        local btn = AegisRP_GetGlobal(name)
+        if btn and btn:IsShown() and type(btn.classID) == "number" and type(btn.buffID) == "number" then
+            AegisRP_GetGlobal(name .. "Time"):SetText(PallyPower_FormatTime(LastCast[btn.buffID .. btn.classID]))
+            local low
+            for _, stats in pairs(CurrentBuffs[btn.classID] or {}) do
+                local t = LastCastPlayer[stats.name]
+                if t and (not low or t < low) then low = t end
+            end
+            AegisRP_GetGlobal(name .. "Time2"):SetText(low and PallyPower_FormatTime(low) or "")
+        end
+    end
+end
+
 function PallyPower_UpdateUI()
+    if InCombatLockdown() then
+        PallyPower_UpdateTimersOnly()
+        return
+    end
     if not initialized then
         PallyPower_ScanSpells()
     end
@@ -1566,7 +1608,11 @@ function PallyPower_ScanSpells()
     local RankInfo = {}
     local AuraRankInfo = {}
     local SealRankInfo = {}
+    local GreaterSlot = {}
     local i = 1
+    local function Lower(info, rank)
+        return info and (tonumber(rank) or 1) < (tonumber(info["rank"]) or 1)
+    end
 
     local icons_prefix
     if PP_PerUser.usehdicons == true then
@@ -1607,7 +1653,7 @@ function PallyPower_ScanSpells()
             for id, name in pairs(PallyPower_AuraID) do
                 if (name == aura) then
                     local _, _, rank = string.find(spellRank, PallyPower_RankSearch)
-                    if (AuraRankInfo[id] and spellRank < AuraRankInfo[id]["rank"]) then
+                    if Lower(AuraRankInfo[id], rank) then
                     else
                         AuraRankInfo[id] = {}
                         AuraRankInfo[id]["rank"] = rank
@@ -1624,7 +1670,7 @@ function PallyPower_ScanSpells()
             for id, name in pairs(PallyPower_SealID) do
                 if (name == seal) then
                     local _, _, rank = string.find(spellRank, PallyPower_RankSearch)
-                    if (SealRankInfo[id] and spellRank < SealRankInfo[id]["rank"]) then
+                    if Lower(SealRankInfo[id], rank) then
                     else
                         SealRankInfo[id] = {}
                         SealRankInfo[id]["rank"] = rank
@@ -1642,7 +1688,7 @@ function PallyPower_ScanSpells()
             for id, name in pairs(PallyPower_BlessingID) do
                 if ((name == bless) and (not greaterBless)) then
                     local _, _, rank = string.find(spellRank, PallyPower_RankSearch)
-                    if (RankInfo[id] and spellRank < RankInfo[id]["rank"]) then
+                    if Lower(RankInfo[id], rank) then
                     else
                         RankInfo[id] = {}
                         RankInfo[id]["rank"] = rank
@@ -1662,16 +1708,18 @@ function PallyPower_ScanSpells()
                 for id, name in pairs(PallyPower_BlessingID) do
                     if ((name == bless) and (greaterBless)) then
                         local _, _, rank = string.find(spellRank, PallyPower_RankSearch)
-                        if (RankInfo[id] and spellRank < RankInfo[id]["rank"]) then
-                        else
-                            RankInfo[id]["id"] = i
-                            RankInfo[id]["name"] = name
+                        if not Lower(GreaterSlot[id], rank) then
+                            GreaterSlot[id] = { slot = i, rank = rank }
                         end
                     end
                 end
             end
         end
         i = i + 1
+    end
+
+    for id, greater in pairs(GreaterSlot) do
+        if RankInfo[id] then RankInfo[id]["id"] = greater.slot end
     end
 
     --Improved Blessings
@@ -1733,7 +1781,7 @@ function PallyPower_ScanSpells()
     end
 
     nameTalent, icon, iconx, icony, currRank, maxRank = AegisRP_GetTalentInfo(3, 1);
-    if nameTalent ~= nil or not _G.GetTalentInfo then 
+    if nameTalent ~= nil or not _G.GetTalentInfo or next(RankInfo) then 
         initialized = true
     end
 
@@ -1988,7 +2036,7 @@ function PallyPower_TacticaParseMessage(sender, msg)
                 end
                 if pfUI ~= nil and pfUI.uf ~= nil and pfUI.uf.raid ~= nil and pfUI.uf.raid.tankrole ~= nil then
                     pfUI.uf.raid.tankrole[n] = true
-                    pfUI.uf.raid:Show()
+                    AegisRP_ShowPfUIRaid()
                 end
                 uiDirty = true
             end
@@ -1999,7 +2047,7 @@ function PallyPower_TacticaParseMessage(sender, msg)
                     PallyPower_Tanks[n] = nil
                     if pfUI ~= nil and pfUI.uf ~= nil and pfUI.uf.raid ~= nil and pfUI.uf.raid.tankrole ~= nil then
                         pfUI.uf.raid.tankrole[n] = nil
-                        pfUI.uf.raid:Show()
+                        AegisRP_ShowPfUIRaid()
                     end
                 end
                 uiDirty = true
@@ -2015,7 +2063,7 @@ function PallyPower_TacticaParseMessage(sender, msg)
                     end                        		
                     if pfUI ~= nil and pfUI.uf ~= nil and pfUI.uf.raid ~= nil and pfUI.uf.raid.tankrole ~= nil then
                         pfUI.uf.raid.tankrole[n] = nil
-                        pfUI.uf.raid:Show()			
+                        AegisRP_ShowPfUIRaid()			
                     end
                     uiDirty = true
                 end
@@ -2234,7 +2282,7 @@ function PallyPower_ParseMessage(sender, msg)
             PallyPower_Tanks[name] = true
             if pfUI ~= nil and pfUI.uf ~= nil and pfUI.uf.raid ~= nil and pfUI.uf.raid.tankrole ~= nil then
                 pfUI.uf.raid.tankrole[name] = true
-				pfUI.uf.raid:Show()
+				AegisRP_ShowPfUIRaid()
             end
             uiDirty = true
         end
@@ -2247,7 +2295,7 @@ function PallyPower_ParseMessage(sender, msg)
                 PallyPower_Tanks[name] = nil
                 if pfUI ~= nil and pfUI.uf ~= nil and pfUI.uf.raid ~= nil and pfUI.uf.raid.tankrole ~= nil then
                     pfUI.uf.raid.tankrole[name] = nil
-                    pfUI.uf.raid:Show()					
+                    AegisRP_ShowPfUIRaid()					
                 end
             end
         end
@@ -2262,7 +2310,7 @@ function PallyPower_ParseMessage(sender, msg)
                 PallyPower_Tanks[name] = nil
                 if pfUI ~= nil and pfUI.uf ~= nil and pfUI.uf.raid ~= nil and pfUI.uf.raid.tankrole ~= nil then
                     pfUI.uf.raid.tankrole[name] = nil
-                    pfUI.uf.raid:Show()
+                    AegisRP_ShowPfUIRaid()
                 end
             end
             uiDirty = true
@@ -2381,7 +2429,7 @@ end
 
 function PallyPowerBuffBar_MouseUp()
     if (PallyPowerBuffBar.isMoving) then
-        PallyPowerBuffBar:StopMovingOrSizing()
+        if not InCombatLockdown() then PallyPowerBuffBar:StopMovingOrSizing() end
         PallyPowerBuffBar.isMoving = false
     end
     if PP_PerUser.frameslocked == false then
@@ -3011,7 +3059,13 @@ ScanOneUnit = function(unit)
     if not UnitExists(unit) then return end
 
     local name = UnitName(unit)
-    if not name or name == "" or name == UNKNOWNOBJECT then return end
+    if AegisRP_IsSecret(name) or not name or name == "" or name == UNKNOWNOBJECT then return end
+    if not AegisRP_AurasReadable(unit) then
+        -- hidden (combat): keep what the last readable scan found
+        local known = CurrentBuffs[classID] and CurrentBuffs[classID][unit]
+        if known and known.name == name then known.visible = UnitIsVisible(unit) and true or false end
+        return
+    end
 
     scanHave[1] = false; scanHave[2] = false; scanHave[3] = false
     scanHave[4] = false; scanHave[5] = false; scanHave[6] = false
@@ -3600,6 +3654,7 @@ end
 
 function PallyPower_ScaleFrame(scale)
     local frame = PallyPower.FrameToScale
+    if frame == PallyPowerBuffBar and InCombatLockdown() then return end
     local oldscale = frame:GetScale() or 1
     local framex = (frame:GetLeft() or PallyPowerPerOptions.XPos) * oldscale
     local framey = (frame:GetTop() or PallyPowerPerOptions.YPos) * oldscale
@@ -3708,7 +3763,9 @@ function PallyPower_BarToggle()
     if ((GetNumRaidMembers() == 0 and GetNumPartyMembers() == 0) or (PP_IsPally == false)) then
         PallyPower_ShowFeedback(PALLYPOWER_MSG_NOTPALLYORRAID, 0.5, 1, 1, 1)
     else
-        if PallyPowerBuffBar:IsVisible() then
+        if InCombatLockdown() then
+            PallyPower_ShowFeedback("The buff bar can't be shown or hidden in combat.", 0.8, 0.75, 0.55)
+        elseif PallyPowerBuffBar:IsVisible() then
             PallyPowerBuffBar:Hide()
             PallyPower_ShowFeedback(PALLYPOWER_MSG_BARHIDDEN, 0.5, 1, 1, 1)
         else
@@ -3845,8 +3902,11 @@ function PallyPowerBuffButton_PreClick(btn, mousebtn)
                 if isRight and indiv ~= -1 and AllPallys[me][indiv] and AllPallys[me][indiv]["idsmall"] then
                     sIdx = AllPallys[me][indiv]["idsmall"]
                 end
-                local needs = (not stats[btn.buffID])
-                if needs or not chosenUnit then
+                local wanted = (isRight and indiv ~= -1) and indiv or btn.buffID
+                local needs = (not stats[wanted])
+                local ok = AegisRP_IsSpellInRange(GetSpellName(sIdx, BOOKTYPE_SPELL), unit)
+                    and not PallyPower_CastingSalvationOnTank(unit, wanted, -1)
+                if ok and (needs or not chosenUnit) then
                     chosenUnit = unit
                     chosenStats = stats
                     chosenSpellIdx = sIdx
@@ -3860,7 +3920,11 @@ function PallyPowerBuffButton_PreClick(btn, mousebtn)
         local nm = GetSpellName(chosenSpellIdx, BOOKTYPE_SPELL)
         if nm and nm ~= "" then
             local targetName = (chosenStats and chosenStats.name) or UnitName(chosenUnit) or chosenUnit
-            btn:SetAttribute("macrotext", "/cast [@" .. targetName .. ",help,nodead] " .. nm)
+            if useGreater then
+                btn:SetAttribute("macrotext", AegisRP_TargetedCastMacro(nm, chosenUnit))
+            else
+                btn:SetAttribute("macrotext", "/cast [@" .. targetName .. ",help,nodead] " .. nm)
+            end
             btn._foreverCastInfo = {
                 buffID = btn.buffID,
                 classID = btn.classID,
@@ -3872,6 +3936,28 @@ function PallyPowerBuffButton_PreClick(btn, mousebtn)
         end
     end
 end
+
+-- Key bindings: the 1.12 ones called CastSpell from Lua, which this client blocks. They click
+-- this hidden secure button instead, which works like clicking the first class button on the bar
+-- where someone is missing their blessing (left = Greater, right = normal).
+local autoBtn = CreateFrame("Button", "AegisRP_AutoBlessBtn", UIParent, "SecureActionButtonTemplate")
+autoBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+autoBtn:SetAttribute("useOnKeyDown", false)
+autoBtn:SetScript("PreClick", function(self, mousebtn)
+    if InCombatLockdown() then return end
+    self:SetAttribute("type", "macro")
+    self:SetAttribute("macrotext", "")
+    self.classID, self.buffID = nil, nil
+    for i = 1, 10 do
+        local b = AegisRP_GetGlobal("PallyPowerBuffBarBuff" .. i)
+        if b and b:IsShown() and type(b.classID) == "number" and type(b.need) == "table" and b.need[1] then
+            self.classID, self.buffID = b.classID, b.buffID
+            PallyPowerBuffButton_PreClick(self, mousebtn)
+            if self._foreverCastInfo then return end
+        end
+    end
+end)
+autoBtn:SetScript("PostClick", function(self, mousebtn) PallyPowerBuffButton_PostClick(self, mousebtn) end)
 
 function PallyPowerBuffButton_PostClick(btn, mousebtn)
     if not btn or not btn._foreverCastInfo then return end

@@ -33,6 +33,8 @@ local SPELL_NAME_TO_ICON = {
     ["Greater Blessing of Sanctuary"] = "Interface\\Icons\\Spell_Holy_GreaterBlessingofSanctuary",
     -- Paladin Righteous Fury, Auras, Seals
     ["Righteous Fury"] = "Interface\\Icons\\Spell_Holy_SealOfFury",
+    ["Lay on Hands"] = "Interface\\Icons\\Spell_Holy_LayOnHands",
+    ["Divine Intervention"] = "Interface\\Icons\\Spell_Nature_TimeStop",
     ["Devotion Aura"] = "Interface\\Icons\\Spell_Holy_DevotionAura",
     ["Retribution Aura"] = "Interface\\Icons\\Spell_Holy_AuraOfLight",
     ["Concentration Aura"] = "Interface\\Icons\\Spell_Holy_MindSooth",
@@ -116,6 +118,34 @@ if not _G.GetNumPartyMembers then
     end
 end
 
+-- Group leader functions removed from the modern client.
+if not _G.UnitIsPartyLeader then
+    function UnitIsPartyLeader(unit) return UnitIsGroupLeader(unit) end
+end
+if not _G.IsPartyLeader then
+    function IsPartyLeader() return IsInGroup() and UnitIsGroupLeader("player") or false end
+end
+if not _G.IsRaidLeader then
+    function IsRaidLeader() return IsInRaid() and UnitIsGroupLeader("player") or false end
+end
+if not _G.IsRaidOfficer then
+    function IsRaidOfficer()
+        return IsInRaid() and (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")) or false
+    end
+end
+
+-- Addon message senders arrive as "Name-Realm"; the engine compares them with UnitName().
+function AegisRP_ShortSender(sender)
+    if IsSecret(sender) or type(sender) ~= "string" then return nil end
+    if Ambiguate then return Ambiguate(sender, "short") end
+    return (string.gsub(sender, "%-.*$", ""))
+end
+
+-- pfUI's raid frames may hold secure buttons: no Show() in combat.
+function AegisRP_ShowPfUIRaid()
+    if not InCombatLockdown() then pfUI.uf.raid:Show() end
+end
+
 -- 3. Addon messaging shims (auto-register prefix on 12.x)
 local registeredPrefixes = {}
 local function EnsurePrefix(prefix)
@@ -166,11 +196,24 @@ if not _G.GetSpellName and C_SpellBook and C_SpellBook.GetSpellBookItemName then
     function GetSpellName(idx, bookType)
         if not idx then return nil end
         local ok, name, subName = pcall(C_SpellBook.GetSpellBookItemName, idx, SPELL_BANK_PLAYER)
-        if not ok or IsSecret(name) then return nil end
+        if not ok or name == nil then return nil end
+        -- A name that can't be read must not end the callers' "until nil" loops.
+        if IsSecret(name) then return "(hidden)", "" end
         if IsSecret(subName) then subName = "" end
+        -- The modern spellbook also lists spells you haven't learned yet: keep the slot, so
+        -- those loops carry on, but give it a name that matches no spell.
+        if C_SpellBook.GetSpellBookItemInfo then
+            local ok2, info = pcall(C_SpellBook.GetSpellBookItemInfo, idx, SPELL_BANK_PLAYER)
+            local future = Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.FutureSpell or 2
+            if ok2 and type(info) == "table" and info.itemType == future then
+                return "(not learned)", ""
+            end
+        end
         return name, subName or ""
     end
 end
+-- Aegis_Popout.lua asks for this name for its range checks.
+AegisRP_GetSpellName = GetSpellName
 
 if not _G.GetSpellTexture and C_SpellBook and C_SpellBook.GetSpellBookItemTexture then
     function GetSpellTexture(idx, bookType)
@@ -231,8 +274,8 @@ end
 function AegisRP_GetTalentInfo(tab, idx)
     if _G.GetTalentInfo then
         local ok, a, b, c, d, e, f = pcall(_G.GetTalentInfo, tab, idx)
-        if ok then
-            return a, b, c, d, (e or 0), (f or 0)
+        if ok and type(e) == "number" then
+            return a, b, c, d, e, (f or 0)
         end
     end
     return nil, nil, 0, 0, 0, 0
@@ -273,6 +316,70 @@ if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
         local dtype = (not IsSecret(aura.dispelName)) and aura.dispelName or nil
         local spellId = (not IsSecret(aura.spellId)) and aura.spellId or nil
         return tex, stacks, dtype, spellId
+    end
+end
+
+-- The player's own buffs, 1.12 style: a 0-based index, -1 when there is none.
+local function PlayerAura(i)
+    if type(i) ~= "number" or i < 0 or not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
+    local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i + 1, "HELPFUL")
+    if not ok or IsSecret(aura) then return nil end
+    return aura
+end
+if not _G.GetPlayerBuff then
+    function GetPlayerBuff(i)
+        local aura = PlayerAura(i)
+        if not aura then return -1, 0 end
+        local e = aura.expirationTime
+        return i, (not IsSecret(e) and (e == nil or e == 0)) and 1 or 0
+    end
+end
+if not _G.GetPlayerBuffTexture then
+    function GetPlayerBuffTexture(i) return PlayerAura(i) and (UnitBuff("player", i + 1)) or nil end
+end
+if not _G.GetPlayerBuffTimeLeft then
+    function GetPlayerBuffTimeLeft(i)
+        local aura = PlayerAura(i)
+        local e = aura and aura.expirationTime
+        if e == nil or IsSecret(e) or e == 0 then return nil end
+        return math.max(0, e - GetTime())
+    end
+end
+
+-- Can a unit's buffs be read right now? In combat the client hides them; a scan would then
+-- report every blessing as missing.
+function AegisRP_AurasReadable(unit)
+    if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return true end
+    if C_Secrets and C_Secrets.ShouldAurasBeSecret then
+        local ok, hidden = pcall(C_Secrets.ShouldAurasBeSecret)
+        if ok and hidden then return false end
+    end
+    for i = 1, 40 do
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HELPFUL")
+        if not ok or IsSecret(aura) then return false end
+        if not aura then return true end
+        if IsSecret(aura.name) then return false end
+    end
+    return true
+end
+
+-- Righteous Fury and Salvation don't go together: drop Salvation, like the 1.12 version. The
+-- client only allows that out of combat.
+local lastSalvationCancel = -10
+function AegisRP_DropSalvation()
+    if InCombatLockdown() or GetTime() - lastSalvationCancel < 2 or not AegisRP_AurasReadable("player") then return end
+    local fury, salvation = false, nil
+    for i = 0, 39 do
+        local aura = PlayerAura(i)
+        if not aura then break end
+        if aura.name == "Righteous Fury" then fury = true end
+        if aura.name == "Blessing of Salvation" or aura.name == "Greater Blessing of Salvation" then salvation = aura end
+    end
+    if fury and salvation and C_UnitAuras.CancelAuraByInstanceID and not IsSecret(salvation.auraInstanceID) then
+        lastSalvationCancel = GetTime()
+        if pcall(C_UnitAuras.CancelAuraByInstanceID, "player", salvation.auraInstanceID) then
+            UIErrorsFrame:AddMessage("Salvation Removed")
+        end
     end
 end
 
@@ -352,9 +459,29 @@ function AegisRP_RecordMacroLine(line)
     return false
 end
 
+-- A Greater Blessing cast at a unit token ([@raid5]) lands on the caster on this client, so the
+-- player is really targeted, and your own target comes back afterwards.
+function AegisRP_IsGreaterBlessing(spell)
+    return type(spell) == "string" and string.find(spell, "^Greater Blessing") ~= nil
+end
+function AegisRP_TargetedCastMacro(spell, unit)
+    local bad = "[@" .. unit .. ",noexists][@" .. unit .. ",nohelp][@" .. unit .. ",dead]"
+    local restore = ""
+    if not UnitExists("target") then
+        restore = "\n/cleartarget"
+    elseif not UnitIsUnit("target", unit) then
+        restore = "\n/targetlasttarget"
+    end
+    return "/stopmacro " .. bad .. "\n/target " .. unit .. "\n/cast " .. spell .. restore
+end
+
 function AegisRP_SafeCastSpellByName(spell, unit)
     if not spell or spell == "" then return false end
     if captureActive then
+        if unit and unit ~= "" and AegisRP_IsGreaterBlessing(spell) then
+            capturedLines[#capturedLines + 1] = AegisRP_TargetedCastMacro(spell, unit)
+            return true
+        end
         if unit and unit ~= "" then
             if unit == "target" then
                 capturedLines[#capturedLines + 1] = "/cast [@target,exists,nodead] " .. spell
@@ -460,7 +587,8 @@ local initFrame = CreateFrame("Frame")
 initFrame:RegisterEvent("PLAYER_LOGIN")
 initFrame:SetScript("OnEvent", function(self)
     self:UnregisterEvent("PLAYER_LOGIN")
-    RegisterBlizzardOptionsPanel()
+    -- Aegis_Options.lua registers the full page; this one is only for when that failed.
+    if not (AegisRP and AegisRP._blizzSettingsRegistered) then RegisterBlizzardOptionsPanel() end
 end)
 
 function AegisRP_GetN(t)
@@ -479,6 +607,10 @@ end
 function AegisRP_IsSpellInRange(spell, unit)
     if not unit or not UnitExists(unit) then return false end
     if UnitIsUnit(unit, "player") then return true end
+    -- The client has no range data for Greater Blessings: use the normal one's.
+    if AegisRP_IsGreaterBlessing(spell) then
+        spell = string.gsub(string.gsub(spell, "^Greater ", ""), "%s*%b()$", "")
+    end
     if not UnitIsVisible(unit) then return false end
 
     if InCombatLockdown and InCombatLockdown() then

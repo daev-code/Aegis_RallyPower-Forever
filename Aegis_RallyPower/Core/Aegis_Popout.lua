@@ -585,7 +585,7 @@ function PallyPower_UpdateUI()
     -- button's "needs" number (see PruneWarlockPets)
     PruneWarlockPets()
     if orig_PallyPower_UpdateUI then orig_PallyPower_UpdateUI() end
-    if not (AegisRP and AegisRP.IsTestMode and AegisRP.IsTestMode()) then return end
+    if not (AegisRP and AegisRP.IsTestMode and AegisRP.IsTestMode()) or InCombatLockdown() then return end
     local _, eclass = UnitClass("player")
     if eclass ~= "PALADIN" then return end
     if not PallyPowerBuffBar then return end

@@ -638,8 +638,9 @@ AegisRP_SafeRegisterEvent(f, "RAID_ROSTER_UPDATE")
 AegisRP_SafeRegisterEvent(f, "PARTY_MEMBERS_CHANGED")
 f:SetScript("OnEvent", function(self, event, arg1, arg2, arg3, arg4)
     if event == "CHAT_MSG_ADDON" then
-        if arg1 == PREFIX and (arg3 == "RAID" or arg3 == "PARTY") then
-            local ok, err = pcall(Receive, arg4, arg2)
+        local sender = AegisRP_ShortSender(arg4)
+        if arg1 == PREFIX and (arg3 == "RAID" or arg3 == "PARTY") and sender and not AegisRP_IsSecret(arg2) then
+            local ok, err = pcall(Receive, sender, arg2)
             if not ok then
                 DEFAULT_CHAT_FRAME:AddMessage("|cffff5555Aegis error:|r "
                     .. tostring(err) .. " |cffaaaaaa(sync receive)|r")

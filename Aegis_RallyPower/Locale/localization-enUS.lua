@@ -158,3 +158,7 @@ PALLYPOWER_MSG_NOTPALLY = "|cffffff00PallyPower: You are not a paladin.|r"
 PALLYPOWER_MSG_NOASSIGNMENTS ="|cffffff00PallyPower: No assignments found.|r"
 
 --PALLYPOWER_HUNTER_FEIGN_DEATH = "Feign Death"
+-- names for the secure key bindings (all languages)
+_G["BINDING_NAME_CLICK AegisRP_AutoBlessBtn:RightButton"] = BINDING_NAME_AUTOKEY1
+_G["BINDING_NAME_CLICK AegisRP_AutoBlessBtn:LeftButton"] = BINDING_NAME_AUTOKEY2
+_G["BINDING_NAME_CLICK PallyPowerBuffBarSeal:LeftButton"] = BINDING_NAME_SEALKEY

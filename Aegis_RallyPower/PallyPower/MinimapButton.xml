@@ -265,15 +265,15 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI
 					</OnEnterPressed>
 					<OnTextChanged>
 						if ( self:GetText() == "" ) then
-							getglobal(self:GetParent():GetName() .. "OkayButton"):Disable();
+							AegisRP_GetGlobal(self:GetParent():GetName() .. "OkayButton"):Disable();
 							PallyPowerSaveMenuHelp:SetText(PALLYPOWER_TEXT_MUSTENTER);
 							PallyPowerSaveMenuHelp:Show();
 						elseif ( PallyPower_SetExists(self:GetText()) ) then
-							getglobal(self:GetParent():GetName() .. "OkayButton"):Enable();
+							AegisRP_GetGlobal(self:GetParent():GetName() .. "OkayButton"):Enable();
 							PallyPowerSaveMenuHelp:SetText(PALLYPOWER_TEXT_OVERWRITE);
 							PallyPowerSaveMenuHelp:Show();
 						else
-							getglobal(self:GetParent():GetName() .. "OkayButton"):Enable();
+							AegisRP_GetGlobal(self:GetParent():GetName() .. "OkayButton"):Enable();
 							PallyPowerSaveMenuHelp:Hide();
 						end
 					</OnTextChanged>
