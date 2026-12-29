@@ -1,0 +1,38 @@
+Blessing of Light|Rank 3
+Blessing of Might|Rank 6
+Blessing of Salvation|
+Blessing of Sanctuary|Rank 4
+Blessing of Wisdom|Rank 5
+Block|Passive
+Cleanse|
+Concentration Aura|
+Consecration|Rank 5
+Devotion Aura|Rank 7
+Divine Intervention|
+Divine Protection|Rank 2
+Divine Shield|Rank 2
+Exorcism|Rank 6
+Fire Resistance Aura|Rank 3
+Flash of Light|Rank 6
+Frost Resistance Aura|Rank 3
+Greater Blessing of Light|Rank 1
+Greater Blessing of Might|Rank 1
+Greater Blessing of Salvation|
+Greater Blessing of Sanctuary|Rank 1
+Greater Blessing of Wisdom|Rank 1
+Hammer of Justice|Rank 4
+Hammer of Wrath|Rank 3
+Holy Light|Rank 8
+Holy Shield|Rank 3
+Judgement|
+Lay on Hands|Rank 3
+Parry|Passive
+Purify|
+Redemption|Rank 5
+Retribution Aura|Rank 5
+Righteous Fury|
+Seal of Justice|
+Seal of Light|Rank 4
+Seal of Righteousness|Rank 8
+Seal of Wisdom|Rank 3
+Shadow Resistance Aura|Rank 3
