@@ -14,6 +14,18 @@ earlier predate the rebrand and say "RallyPowerCP" — same addon.)
 
 ## [Unreleased]
 
+## [1.15.4-OctoForever-Rev13-mod.1] - 2026-12-30
+
+Changes from Aegis_RallyPower 1.15.4-OctoForever-Rev13:
+
+- The key bindings for blessings work again: they click a secure button instead of casting from code.
+- A Greater Blessing reaches the player it's meant for, and you get your own target back afterwards.
+- Blessings aren't shown as missing in combat, when the game hides buffs.
+- Spells you haven't learned aren't offered.
+- Names of other paladins are read without their realm.
+- Salvation is removed from you while Righteous Fury is on, outside combat, as in the 1.12 version.
+- Nothing on the bar is moved in combat, which the game would block.
+
 ## [1.15.4] — 2026-10-13
 ### Fixed
 - **The class strip still did not keep its position; the Kick and Taunt strips

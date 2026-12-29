@@ -2,8 +2,9 @@
 ## AllowLoadGameType: camelot
 ## Title: Aegis: RallyPower
 ## Author: Subtilizer (Torchlite)
-## Version: 1.15.4-OctoForever-Rev13
-## Notes: Aegis: RallyPower - all-class buff management for Turtle WoW 1.18.1 (1.12 client). Paladin grid as PallyPower; auto-tailored buff tracker for every other class.
+## Version: 1.15.4-OctoForever-Rev13-mod.1
+## X-Website: https://github.com/daev-code/Aegis_RallyPower-Forever
+## Notes: Aegis: RallyPower - all-class buff management for the WoW Forever client. Paladin grid as PallyPower; auto-tailored buff tracker for every other class.
 ## Notes-deDE: Ein Paladin-Segen-Helfer
 ## DefaultState: Enabled
 ## LoadOnDemand: 0
