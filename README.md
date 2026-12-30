@@ -13,8 +13,8 @@ Made for the 1.12 blessings (Greater Blessings, one blessing per paladin and tar
 | Authors | Subtilizer (Torchlite), Forever port by gtmahmoud. The original is https://github.com/Torchlite-bit/Aegis_RallyPower, which builds on PallyPowerTW and PallyPower |
 | Licence | MIT, see `Aegis_RallyPower/LICENSE` |
 
-This isn't the authors' version but, at least for now, a quick fix of it. If you want to contribute, please consider
-the original first: see [CONTRIBUTING.md](CONTRIBUTING.md). Problems with our changes belong here, not with the authors.
+This isn't the authors' version but, at least for now, a quick fix of it. The authors aren't responsible for our
+changes. To contribute, please go to the original: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What we changed
 
