@@ -14,6 +14,10 @@ earlier predate the rebrand and say "RallyPowerCP" — same addon.)
 
 ## [Unreleased]
 
+## [1.15.4-OctoForever-Rev13-mod.3] - 2026-12-31
+
+- The line-of-sight option is gone, and the setting is ignored if it was on. It needed UnitXP_SP3, which only exists for the 1.12 client.
+
 ## [1.15.4-OctoForever-Rev13-mod.2] - 2026-12-31
 
 - Righteous Fury is found in the spellbook again, so its button shows and it can be suggested when it's missing.

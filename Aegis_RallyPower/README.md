@@ -8,7 +8,6 @@
 [![Octo WoW](https://img.shields.io/badge/Octo%20WoW-1.18.1-8A2BE2?style=flat-square&labelColor=555)](https://octowow.st/)
 
 [![SuperWoW](https://img.shields.io/badge/SuperWoW-Recommended-ff8c00?style=flat-square&labelColor=555)](https://github.com/balakethelock/SuperWoW)
-[![UnitXP_SP3](https://img.shields.io/badge/UnitXP__SP3-Recommended-ff8c00?style=flat-square&labelColor=555)](https://codeberg.org/konaka/UnitXP_SP3)
 
 A comprehensive buff management addon for Turtle WoW that extends PallyPower's Paladin-focused toolkit to all nine classes. Coordinate raid buffs, totems, debuffs, and interrupts across your entire group with shared assignment tracking, test-mode previews, and zero network traffic (unless you're coordinating).
 
@@ -177,10 +176,6 @@ Left-click opens the right thing for your class. Right-click opens Options. **Dr
   Eliminates client stutter. Not required, but makes timers and UI smoother.
   ↳ [VanillaFixes Release](https://github.com/hannesmann/vanillafixes.git)
 
-- 🎯 **UnitXP_SP3** — Recommended
-  Adds a real line-of-sight check. Aegis uses it when loaded to skip targets it can't actually see — turn it on with **UnitXP SP3 line-of-sight** in Options.
-  ↳ [UnitXP_SP3](https://codeberg.org/konaka/UnitXP_SP3)
-
 ### Is anything actually required?
 
 **No — Aegis runs on a stock 1.12 client with neither of them.** Every SuperWoW call
@@ -192,9 +187,6 @@ What you lose without SuperWoW is **one** thing: cast observation. That means
 other players' *buff* timers fall back to counting from your own casts, the way
 PallyPower has always done it. Their *interrupt* cooldowns are unaffected —
 those are broadcast by each member, so they work on a bare client.
-
-UnitXP_SP3 is opt-in and off by default. Load it because it makes the whole
-game better, not because Aegis needs it.
 
 ### Compatibility
 - **Paladin sync works!** Aegis: RallyPower keeps PallyPower's `PLPWR` sync channel and message format, so Aegis Paladins coordinate blessings with stock PallyPower / PallyPowerTW users bidirectionally.

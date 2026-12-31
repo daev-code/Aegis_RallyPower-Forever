@@ -25,6 +25,7 @@ changes. To contribute, please go to the original: see [CONTRIBUTING.md](CONTRIB
 - Names of other paladins are read without their realm.
 - Salvation is removed from you while Righteous Fury is on, outside combat, as in the 1.12 version.
 - Nothing on the bar is moved in combat, which the game would block.
+- The line-of-sight option is gone, and the setting is ignored if it was on. It needed UnitXP_SP3, which only exists for the 1.12 client.
 
 More in [Aegis_RallyPower/CHANGELOG.md](Aegis_RallyPower/CHANGELOG.md). [Every changed line](https://github.com/daev-code/Aegis_RallyPower-Forever/compare/38e47c3477...main).
 

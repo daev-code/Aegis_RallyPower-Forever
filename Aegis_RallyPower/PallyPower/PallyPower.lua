@@ -61,11 +61,9 @@ PP_PerUser = {
     freeassign = true,
     horizontal = false,
     hideblizzaura = false,
-    useunitxp_sp3 = false,
     usehdicons = false,
     transparency = 0.5
 }
-PP_UnitXPDllLoaded = false
 
 PallyPower_ClassTexture = {}
 
@@ -195,14 +193,6 @@ function PallyPower_FreeAssignOption()
     end
 end
 
-function PallyPower_UseUnitXPSP3Option()
-    if (AegisRP_GetChecked(UseUnitXPSP3OptionChk)) then
-        PP_PerUser.useunitxp_sp3 = true
-    else
-        PP_PerUser.useunitxp_sp3 = false
-    end
-end
-
 function PallyPower_UseHDIconsOption()
     if (AegisRP_GetChecked(UseHDIconsOptionChk)) then
         PP_PerUser.usehdicons = true
@@ -240,14 +230,9 @@ function PallyPower_ShowMemoryUsage()
     return mem
 end
 
+-- No line-of-sight check for addons on this client (UnitXP_SP3 is a 1.12 DLL; UnitXP() here is only experience).
 function PallyPower_CheckTargetLoS(target)
-    if PP_PerUser.useunitxp_sp3 == false then return true end -- If we are not using UnitXP.dll, we assume we are in LoS
-    if not target then target = "target" end
-    if (PP_UnitXPDllLoaded) then
-        return UnitXP("inSight","player",target)
-    else
-        return true -- If UnitXP.dll is not loaded, we assume we are in LoS
-    end
+    return true
 end
 
 function PallyPower_InitConfig()
@@ -266,18 +251,9 @@ function PallyPower_InitConfig()
     if PP_PerUser.freeassign == nil then PP_PerUser.freeassign = true end
     if PP_PerUser.horizontal == nil then PP_PerUser.horizontal = false end
     if PP_PerUser.hideblizzaura == nil then PP_PerUser.hideblizzaura = false end
-    if PP_PerUser.useunitxp_sp3 == nil then PP_PerUser.useunitxp_sp3 = false end
     if PP_PerUser.usehdicons == nil then PP_PerUser.usehdicons = false end
     if PP_PerUser.transparency == nil then PP_PerUser.transparency = 0.5 end
     if PP_PerUser.colorbuffbar == nil then PP_PerUser.colorbuffbar = false end
-    if (pcall(UnitXP, "nop", "nop") == true) then
-       PP_UnitXPDllLoaded = true;
-    else
-        PP_UnitXPDllLoaded = false;
-        UseUnitXPSP3OptionChk:SetChecked(false)
-        PP_PerUser.useunitxp_sp3 = false
-        UseUnitXPSP3OptionChk:Disable()
-    end    
 end
 
 function PallyPower_OnLoad(self)

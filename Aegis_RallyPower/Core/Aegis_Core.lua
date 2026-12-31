@@ -86,9 +86,7 @@ local SCAN_INTERVAL = 1.0        -- default seconds between roster rescans
 -- `lastScan = ScanInterval()` still triggers a scan on the next tick.
 local function ScanInterval() return AegisRP_Settings.scanFreq or SCAN_INTERVAL end
 
--- Line-of-sight gate: reuses the legacy engine's UnitXP SP3 check (shared
--- PP_PerUser.useunitxp_sp3 setting). Returns true when the feature is off or
--- UnitXP.dll isn't loaded, so targeting is unaffected unless the user opts in.
+-- Line-of-sight gate. This client has no such check for addons, so everyone counts as in sight.
 local function InLoS(u)
     return (not PallyPower_CheckTargetLoS) or PallyPower_CheckTargetLoS(u)
 end

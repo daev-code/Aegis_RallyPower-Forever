@@ -635,8 +635,6 @@ local function ButtonsTabEntries()
                 "UseHDIconsOptionChk", "PallyPower_UseHDIconsOption", false),
             LegacyCheck("Color buff bar", "colorbuffbar",
                 "ColorBuffBarOptionChk", "PallyPower_ColorBuffBarOption", false),
-            LegacyCheck("UnitXP SP3 line-of-sight", "useunitxp_sp3",
-                "UseUnitXPSP3OptionChk", "PallyPower_UseUnitXPSP3Option", false),
             LegacySlider("Scan frequency (s)", "scanfreq", 0.1, 2, 0.1, 1, nil),
             { type = "note", height = 26, label =
                 "Blessing grid: /pp. Classic options frame: /rpc legacy." },
@@ -670,10 +668,6 @@ local function ButtonsTabEntries()
                .. "button already answers \"is it me\", and the tooltip lists the whole order.",
             onChange = function() if AegisRP.ReflowStrips then AegisRP.ReflowStrips() end end })
     end
-    table.insert(entries, { type = "check", label = "UnitXP SP3 line-of-sight", default = false,
-        tip = "Use UnitXP.dll (if loaded) to skip out-of-line-of-sight targets.",
-        get = function() return PP_PerUser and PP_PerUser.useunitxp_sp3 end,
-        set = function(v) if PP_PerUser then PP_PerUser.useunitxp_sp3 = (v and true or false) end end })
     table.insert(entries, { type = "slider", key = "scanFreq", label = "Scan frequency (s)",
         min = 0.25, max = 3, step = 0.25, default = 1,
         tip = "How often coverage is rescanned. Lower = snappier, more CPU." })

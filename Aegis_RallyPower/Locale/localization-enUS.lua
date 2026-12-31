@@ -118,7 +118,6 @@ PALLYPOWER_OPTIONS_MINIMAP_BUTTONPOS = "Minimap Button Position";
 PALLYPOWER_OPTIONS_PLAY_SOUND = "Play sound when blessings expire";
 PALLYPOWER_OPTIONS_HORIZONTAL_LAYOUT = "Horizontal BuffBar layout";
 PALLYPOWER_OPTIONS_HIDE_BLIZZ_AURA = "Hide Blizzard aura frame";
-PALLYPOWER_OPTIONS_USE_UNITXP_SP3_LOS = "Use UnitXP_SP3.dll for Line of Sight check";
 PALLYPOWER_OPTIONS_USE_HDICONS = "Use HD Icons";
 PALLYPOWER_OPTIONS_TRANSPARENCY = "Global Transparency";
 PALLYPOWER_OPTIONS_COLOR_BUFFBAR = "Color BuffBar (Red=Missing, Yellow=Partial, Transparent=Complete)";

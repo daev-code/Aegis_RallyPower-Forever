@@ -1996,7 +1996,7 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 	</Frame>
 	<Frame name="PallyPower_OptionsFrame" hidden="true" parent="UIParent" toplevel="true" movable="true" enableMouse="true" frameStrata="DIALOG" inherits="BackdropTemplate"> 
 		<Size>
-			<AbsDimension x="400" y="450" />
+			<AbsDimension x="400" y="425" />
 		</Size>
 		<Anchors>
 			<Anchor point="CENTER" relativeTo="UIParent" relativePoint="CENTER"> 
@@ -2175,7 +2175,7 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 						</Anchor>
 					</Anchors>
 				</FontString>
-				<FontString name="$parentOption13" inherits="GameFontHighlight" text="PALLYPOWER_OPTIONS_USE_UNITXP_SP3_LOS" justifyH="LEFT">
+				<FontString name="$parentOption14" inherits="GameFontHighlight" text="PALLYPOWER_OPTIONS_USE_HDICONS" justifyH="LEFT">
 					<Size>
 						<AbsDimension x="300" y="16" />
 					</Size>
@@ -2187,7 +2187,7 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 						</Anchor>
 					</Anchors>
 				</FontString>
-				<FontString name="$parentOption14" inherits="GameFontHighlight" text="PALLYPOWER_OPTIONS_USE_HDICONS" justifyH="LEFT">
+				<FontString name="$parentOption15" inherits="GameFontHighlight" text="PALLYPOWER_OPTIONS_TRANSPARENCY" justifyH="LEFT">
 					<Size>
 						<AbsDimension x="300" y="16" />
 					</Size>
@@ -2199,18 +2199,6 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 						</Anchor>
 					</Anchors>
 				</FontString>
-				<FontString name="$parentOption15" inherits="GameFontHighlight" text="PALLYPOWER_OPTIONS_TRANSPARENCY" justifyH="LEFT">
-					<Size>
-						<AbsDimension x="300" y="16" />
-					</Size>
-					<Anchors>
-						<Anchor point="TOPLEFT">
-							<Offset>
-								<AbsDimension x="7" y="-400" />
-							</Offset>
-						</Anchor>
-					</Anchors>
-				</FontString>
 				<FontString name="$parentOption16" inherits="GameFontHighlight" text="PALLYPOWER_OPTIONS_COLOR_BUFFBAR" justifyH="LEFT">
 					<Size>
 						<AbsDimension x="300" y="16" />
@@ -2218,7 +2206,7 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 					<Anchors>
 						<Anchor point="TOPLEFT">
 							<Offset>
-								<AbsDimension x="7" y="-425" />
+								<AbsDimension x="7" y="-400" />
 							</Offset>
 						</Anchor>
 					</Anchors>
@@ -2597,26 +2585,6 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 					</OnClick>
 				</Scripts>
 			</CheckButton>			
-			<CheckButton name="UseUnitXPSP3OptionChk" inherits="UICheckButtonTemplate">
-				<Size>
-					<AbsDimension x="20" y="20" />
-				</Size>
-				<Anchors>
-					<Anchor point="TOPRIGHT">
-						<Offset>
-							<AbsDimension x="-5" y="-350" />
-						</Offset>
-					</Anchor>
-				</Anchors>
-				<Scripts>
-					<OnShow>
-						if (PP_PerUser.useunitxp_sp3) then self:SetChecked(true) else self:SetChecked(false) end
-					</OnShow>
-					<OnClick>
-						PP_PerUser.useunitxp_sp3 = self:GetChecked(); PallyPower_UseUnitXPSP3Option();
-					</OnClick>
-				</Scripts>
-			</CheckButton>			
 			<CheckButton name="UseHDIconsOptionChk" inherits="UICheckButtonTemplate">
 				<Size>
 					<AbsDimension x="20" y="20" />
@@ -2624,7 +2592,7 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 				<Anchors>
 					<Anchor point="TOPRIGHT">
 						<Offset>
-							<AbsDimension x="-5" y="-375" />
+							<AbsDimension x="-5" y="-350" />
 						</Offset>
 					</Anchor>
 				</Anchors>
@@ -2644,7 +2612,7 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 				<Anchors>
 					<Anchor point="TOPRIGHT">
 						<Offset>
-							<AbsDimension x="-5" y="-400" />
+							<AbsDimension x="-5" y="-375" />
 						</Offset>
 					</Anchor>
 				</Anchors>
@@ -2666,7 +2634,7 @@ if self.SetBackdrop then self:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-To
 				<Anchors>
 					<Anchor point="TOPRIGHT">
 						<Offset>
-							<AbsDimension x="-5" y="-425" />
+							<AbsDimension x="-5" y="-400" />
 						</Offset>
 					</Anchor>
 				</Anchors>
