@@ -26,12 +26,15 @@ changes. To contribute, please go to the original: see [CONTRIBUTING.md](CONTRIB
 - Salvation is removed from you while Righteous Fury is on, outside combat, as in the 1.12 version.
 - Nothing on the bar is moved in combat, which the game would block.
 - The line-of-sight option is gone, and the setting is ignored if it was on. It needed UnitXP_SP3, which only exists for the 1.12 client.
+- Messages and options that ask for SuperWoW are gone: the notice at login, "Time other players' buffs", which did nothing here, and a hint in the rotation tooltip.
 
 More in [Aegis_RallyPower/CHANGELOG.md](Aegis_RallyPower/CHANGELOG.md). [Every changed line](https://github.com/daev-code/Aegis_RallyPower-Forever/compare/38e47c3477...main).
 
 ## Install
 
 Download the repo and copy the `Aegis_RallyPower` folder inside it to `Interface\AddOns`. Replace the original version if you have it: both use the same folder and settings.
+
+SuperWoW, VanillaFixes and UnitXP_SP3 aren't needed; they only exist for the 1.12 client.
 
 ## Tests
 

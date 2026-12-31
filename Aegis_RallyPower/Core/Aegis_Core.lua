@@ -2190,10 +2190,6 @@ f:SetScript("OnEvent", function(self, event, arg1)
         AegisRP_MigrateMinimapSkin() -- one-time move to the Aegis badge
         AegisRP_ApplyMinimapSkin()   -- restore the saved icon skin
         AegisRP_ApplyMinimapButton() -- size, drag and ring placement
-        if event == "PLAYER_LOGIN" and not HAS_SUPERWOW and not AegisRP_Settings._swowNagged then
-            AegisRP_Settings._swowNagged = true
-            DEFAULT_CHAT_FRAME:AddMessage("|cffffff00Aegis:|r SuperWoW not detected - running in 1.12 compatibility mode (icon-based buff detection). SuperWoW is recommended on Turtle for exact tracking.")
-        end
     elseif event == "PLAYER_REGEN_DISABLED" then
         inCombat = true
     elseif event == "PLAYER_REGEN_ENABLED" then

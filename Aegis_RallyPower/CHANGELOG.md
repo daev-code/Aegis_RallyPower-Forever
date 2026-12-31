@@ -17,6 +17,8 @@ earlier predate the rebrand and say "RallyPowerCP" — same addon.)
 ## [1.15.4-OctoForever-Rev13-mod.3] - 2026-12-31
 
 - The line-of-sight option is gone, and the setting is ignored if it was on. It needed UnitXP_SP3, which only exists for the 1.12 client.
+- Messages and options that ask for SuperWoW are gone: the notice at login, "Time other players' buffs", which did nothing here, and a hint in the rotation tooltip.
+- The readme no longer recommends SuperWoW, VanillaFixes or UnitXP_SP3.
 
 ## [1.15.4-OctoForever-Rev13-mod.2] - 2026-12-31
 

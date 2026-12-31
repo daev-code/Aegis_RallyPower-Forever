@@ -7,8 +7,6 @@
 [![CapyCraft](https://img.shields.io/badge/CapyCraft-1.18.1-8B5A2B?style=flat-square&labelColor=555)](https://capycraft.io/)
 [![Octo WoW](https://img.shields.io/badge/Octo%20WoW-1.18.1-8A2BE2?style=flat-square&labelColor=555)](https://octowow.st/)
 
-[![SuperWoW](https://img.shields.io/badge/SuperWoW-Recommended-ff8c00?style=flat-square&labelColor=555)](https://github.com/balakethelock/SuperWoW)
-
 A comprehensive buff management addon for Turtle WoW that extends PallyPower's Paladin-focused toolkit to all nine classes. Coordinate raid buffs, totems, debuffs, and interrupts across your entire group with shared assignment tracking, test-mode previews, and zero network traffic (unless you're coordinating).
 
 **By Subtilizer (Torchlite) · Built on PallyPowerTW (ivanovlk) & original PallyPower**
@@ -79,10 +77,8 @@ Kicks and taunts are separate lists with separate strips (`/rpc kick`, `/rpc tau
 - Shares the tank plan and both rotations; members broadcast their own interrupt and taunt cooldowns, so the Rotations tab is right even for people you can't see
 - No impact on blessings — they stay on PLPWR (stock PallyPower compatible)
 
-### ⏱️ Cast-Exact Timers
-The 1.12 client can't *read* how long is left on someone else's buff. With **SuperWoW**, Aegis watches casts as they happen and times them itself — so a buff *another* priest applies gets a real countdown, not a guess.
-
-One hook feeds everything: the class bar, the player pop-out, coverage counts, smart-targeting and the expiry ding all read the same shared store. Toggle it off with **"Time other players' buffs"** in Options.
+### ⏱️ Timers
+Timers count down from your own casts. Buffs other people cast have no exact timer on this client.
 
 ### 🧪 Test Mode
 ```macro
@@ -122,7 +118,7 @@ Left-click opens the right thing for your class. Right-click opens Options. **Dr
 | `/rpc test` | Test mode — preview buffs on all specs |
 | `/rpc sync` | Force a full assignment resync |
 | `/rpc slots` | Tank plan, plus whether sync is actually reaching you |
-| `/rpc castdbg` | Log raw cast events (SuperWoW only; for debugging) |
+| `/rpc castdbg` | Log raw cast events (needs SuperWoW, so it does nothing on this client) |
 | `/rpc alpha` | Report what colour each strip button is actually painted |
 | `/rpc strips` | Report where every strip is: shown, on screen, scale, anchor |
 | `/rpc minimap` | Report the minimap button's size, owner and angle |
@@ -146,7 +142,6 @@ Left-click opens the right thing for your class. Right-click opens Options. **Dr
 - Assignment panel with all six tabs
 - Mage Scorch debuff-tracking button + debuff-button infrastructure
 - Message chunking for large assignment blocks
-- **Cast-exact shared timers** — buffs *other* people cast are timed, not guessed
 - **Raid-wide interrupt timers** — members broadcast their own kick cooldowns, so distance doesn't matter
 - **Kick rotation** — shared priority order, personal strip, cooldown/dead auto-skip
 - **Taunt rotation** — the same, for warriors and druids, on its own list and its own strip
@@ -168,25 +163,7 @@ Left-click opens the right thing for your class. Right-click opens Options. **Dr
 ## 📋 Requirements
 
 ### Client
-* :crystal_ball: **SuperWoW** - Strongly Recommended
-  Enables exact spell-ID-based buff detection and clean one-call casting. Without it, the addon falls back to icon-matching and target-juggling (less reliable, but works).
-  ↳ [SuperWoW Release](https://github.com/balakethelock/SuperWoW/releases/tag/Release) | [Features Wiki](https://github.com/balakethelock/SuperWoW/wiki/Features) | [SuperAPI Addon](https://github.com/balakethelock/SuperAPI)
-
-- 🔨 **VanillaFixes** — Recommended  
-  Eliminates client stutter. Not required, but makes timers and UI smoother.
-  ↳ [VanillaFixes Release](https://github.com/hannesmann/vanillafixes.git)
-
-### Is anything actually required?
-
-**No — Aegis runs on a stock 1.12 client with neither of them.** Every SuperWoW call
-site has a working fallback: icon-texture matching instead of spell IDs, and the
-classic CVar/target-juggling cast instead of one-call casting. You get a one-time
-notice at login telling you it's in compatibility mode.
-
-What you lose without SuperWoW is **one** thing: cast observation. That means
-other players' *buff* timers fall back to counting from your own casts, the way
-PallyPower has always done it. Their *interrupt* cooldowns are unaffected —
-those are broadcast by each member, so they work on a bare client.
+WoW Forever (Interface 16001). SuperWoW, VanillaFixes and UnitXP_SP3 aren't needed; they only exist for the 1.12 client.
 
 ### Compatibility
 - **Paladin sync works!** Aegis: RallyPower keeps PallyPower's `PLPWR` sync channel and message format, so Aegis Paladins coordinate blessings with stock PallyPower / PallyPowerTW users bidirectionally.
@@ -196,8 +173,7 @@ those are broadcast by each member, so they work on a bare client.
 
 ## 🐛 Known Limitations
 
-- **1.12 client limitation:** Can't *read* another player's remaining buff time. With SuperWoW, Aegis works around it by watching casts as they happen, so buffs others apply are timed too; without it, non-self timers count down from your own casts (PallyPower's approach)
-- **Cast observation needs one sighting:** `UNIT_CASTEVENT` only reaches units the client can see, so a caster must come into range **once** before their casts register. After that the timer runs locally at any distance. Interrupt cooldowns sidestep this entirely — members broadcast their own
+- **Other players' buffs:** their remaining time isn't tracked exactly; timers count down from your own casts
 - **Durations come from the spell catalog,** not the wire. Every tracked raid buff is single-duration across ranks in vanilla, so this only bites if Turtle changes one
 - **Interrupt cooldowns are vanilla defaults** and Turtle-unverified — a one-line edit in the `INTERRUPTS` table if any are wrong
 - **Range detection:** Uses visibility checks, which are wider than buff range; out-of-range casts cancel cleanly

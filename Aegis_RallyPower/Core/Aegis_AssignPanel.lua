@@ -2986,9 +2986,7 @@ local function RotCellTip(self)
         elseif src == "seen" then
             GameTooltip:AddLine("Observed from their cast (needed them in range).", 0.55, 0.55, 0.62)
         else
-            GameTooltip:AddLine(SUPERWOW_VERSION
-                and "No data yet - they report it when they use it, or we watch them cast."
-                or "Others' live cooldowns need SuperWoW, or Aegis on their client.",
+            GameTooltip:AddLine("No data yet - it comes when they use it, if they have Aegis.",
                 0.55, 0.55, 0.62)
         end
     end
