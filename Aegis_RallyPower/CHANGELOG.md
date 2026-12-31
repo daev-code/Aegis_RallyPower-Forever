@@ -14,6 +14,10 @@ earlier predate the rebrand and say "RallyPowerCP" — same addon.)
 
 ## [Unreleased]
 
+## [1.15.4-OctoForever-Rev13-mod.2] - 2026-12-31
+
+- Righteous Fury is found in the spellbook again, so its button shows and it can be suggested when it's missing.
+
 ## [1.15.4-OctoForever-Rev13-mod.1] - 2026-12-30
 
 Changes from Aegis_RallyPower 1.15.4-OctoForever-Rev13:

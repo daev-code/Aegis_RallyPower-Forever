@@ -1604,7 +1604,16 @@ function PallyPower_UpdateUI()
     end
 end
 
+local RIGHTEOUS_FURY = 25780
+
 function PallyPower_ScanSpells()
+    -- by number and name: the icon the client gives doesn't have to be the 1.12 path
+    local furyName = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(RIGHTEOUS_FURY) or "Righteous Fury"
+    if C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(RIGHTEOUS_FURY) then
+        hasRighteousFury = true
+        nameRighteousFury = furyName
+    end
+
     local RankInfo = {}
     local AuraRankInfo = {}
     local SealRankInfo = {}
@@ -1628,7 +1637,7 @@ function PallyPower_ScanSpells()
             break
         end
 
-        if spellTexture == string.gsub(BuffIcon[9],icons_prefix,"") then
+        if spellName == furyName or spellTexture == string.gsub(BuffIcon[9],icons_prefix,"") then
             hasRighteousFury = true
             nameRighteousFury = spellName
         end
